@@ -2,8 +2,8 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
-# Traffic AI: Vehicle Trajectories & Attribute Recognition at Intersections
-### One intersection CCTV video → every vehicle's trajectory, speed, type and plate → violation events
+# Traffic AI: Vehicle Tracking, Calibration & Attribute Recognition
+### Any traffic camera → every vehicle's trajectory, speed, type and plate → violation events
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
@@ -15,7 +15,7 @@
 
 <img src="images/demo_etracer.gif" width="860">
 
-<sub>Real intersection CCTV. Left: tracking output with 3D vehicle boxes. Right: bird's-eye view after the system automatically registered the camera to the map. The road map is generated from OpenStreetMap and aerial imagery with no manual drawing.</sub>
+<sub>Real traffic CCTV. Left: tracking output with 3D vehicle boxes. Right: bird's-eye view after the system automatically registered the camera to the map. The road map is generated from OpenStreetMap and aerial imagery with no manual drawing.</sub>
 
 </div>
 
@@ -35,7 +35,7 @@
 ## What I did
 
 - **Problem definition**: agreed the delivery order with my manager (trajectories → rule-based violations → database), the rule tools needed (lines, ROI, time windows, sensitivity), and the constraint that calibration must be fully automatic.
-- **Data**: recorded 60+ public intersection CCTV videos as a held-out test set and built blind-labeled ground truth (plates, vehicle type, color, calibration measurements). None of the test videos were used for tuning.
+- **Data**: recorded 60+ public traffic CCTV videos as a held-out test set and built blind-labeled ground truth (plates, vehicle type, color, calibration measurements). None of the test videos were used for tuning.
 - **Algorithms**: multi-model fused detection, stitching of tracks for vehicles stopped at lights, vanishing-point auto-calibration, automatic registration to orthophotos, and road maps generated from OSM.
 - **Evaluation**: every stage has quantitative metrics and self-checks. Each change is re-run and compared, and rolled back if it is worse.
 - **Platform**: a web app where you upload a video, analysis runs in the background, and a results page lets you inspect each vehicle, draw rules, switch to the bird's-eye or 3D map view, and download CSV/JSON.
@@ -44,20 +44,20 @@
 
 | Project | Scope |
 |---|---|
-| [1. Vehicle e-tracer](#1-vehicle-e-tracer-intersection-trajectories) | Tracking, auto-calibration, map registration, Sky View / 3D, rule-based violations |
+| [1. Vehicle e-tracer](#1-vehicle-e-tracer-trajectories-and-violations) | Tracking, auto-calibration, map registration, Sky View / 3D, rule-based violations |
 | [2. Vehicle attribute recognition](#2-vehicle-attribute-recognition-type-make-color-plate) | 9 vehicle types, 49 makes, 11 colors, Taiwan plates, plus a management platform |
 
 ---
 
-## 1. Vehicle e-tracer: intersection trajectories
+## 1. Vehicle e-tracer: trajectories and violations
 
-Turns an intersection CCTV video into **each vehicle's trajectory on the real road surface** (meters, speed, turning movement), then applies rules to detect violations.
+Turns a traffic CCTV video into **each vehicle's trajectory on the real road surface** (meters, speed, turning movement), then applies rules to detect violations.
 
 ### Architecture
 
 ```mermaid
 flowchart LR
-    V[Intersection video] --> D[Detection<br/>in-house YOLO + COCO for far vehicles<br/>tiled zoom on distant area]
+    V[Traffic video] --> D[Detection<br/>in-house YOLO + COCO for far vehicles<br/>tiled zoom on distant area]
     D --> T[Tracking<br/>BoT-SORT + stop-and-go stitching]
     T --> A[Attributes<br/>type, color, plate<br/>multi-frame voting]
     T --> C1[Level-1 calibration<br/>road vanishing point + vehicle-height scale]
@@ -179,6 +179,6 @@ flowchart LR
 ---
 
 ## Data sources and licenses
-- Video: public intersection cameras of New Taipei, Taoyuan and Taichung city governments, with plates blurred.
+- Video: public traffic cameras of New Taipei, Taoyuan and Taichung city governments, with plates blurred.
 - Orthophotos: © National Land Surveying and Mapping Center (NLSC), Taiwan, Open Government Data License.
 - Road data: © OpenStreetMap contributors (ODbL).
