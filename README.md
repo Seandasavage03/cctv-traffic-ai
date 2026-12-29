@@ -117,6 +117,8 @@ flowchart LR
 
 <sub>Left: results page in Sky View (zoom and pan). Right: 3D map page, with 3D boxes in the video synchronized with the map.</sub>
 
+> The 3D view's presentation (3D boxes in the video + a clean vector map) was inspired by the open-source project [TrafficLab 3D](https://github.com/duy-phamduc68/TrafficLab-3D) (MIT). The implementation is my own; tracking, calibration, automatic map registration and the auto-generated road map are not part of TrafficLab.
+
 ### Rule-based violations
 - **Tools**: entry/exit lines, no-crossing lines, stop lines, no-parking zones, one-way zones, lanes with banned vehicle classes, and a traffic-light box (lights can be found automatically).
 - **Each rule has its own** active hours and sensitivity (low = fewer false alarms, high = fewer misses).
@@ -175,6 +177,24 @@ flowchart LR
 | Color (11) | Same as above | Day 74.8%, night 84.7% (mostly silver ↔ gray) |
 | Make (49) | CCTV test set | 90.7% |
 | Speed | Jetson Orin Nano 8G | 4 streams at once; plate pipeline about 14.5 detections/s per stream |
+
+---
+
+## Future work (to be validated)
+
+**Vehicle e-tracer**
+- **Speed accuracy**: only the scale has been checked (lane dashes, hand measurement). Speeds haven't yet been compared with a GPS-equipped probe vehicle or a radar gun.
+- **Violation accuracy**: the rule engine and tools are done, but there is no labeled set of real violations yet to measure recall and false alarms per rule.
+- **Red-light running**: traffic-light boxes can be drawn or found automatically; light-state recognition still has to be connected.
+- **Map registration**: detect wrong camera coordinates, support 4:3 video and model lens distortion.
+- **Conditions**: tests so far are mostly daytime and dry. Night, rain and camera PTZ moves (which need re-calibration) are untested.
+- **Edge speed**: int8 quantization and on-device throughput of the full e-tracer pipeline on the AI box.
+- **Next deliverables**: saving events to a database, integration with the event-recording system, and collision detection.
+
+**Vehicle attribute recognition**
+- **Night-time vehicle type** (76%), mainly sedan ↔ SUV confusion. The hatchback class definition still has to be agreed.
+- **Make generalization**: 90.7% on our CCTV but 77.2% on a colleague's CCTV test set; cross-site accuracy needs more data.
+- **Full pipeline on the edge**: plate throughput was measured on the Jetson Orin Nano. The complete type/make/color pipeline with 4 streams still has to be measured on the device.
 
 ---
 
