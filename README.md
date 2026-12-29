@@ -32,15 +32,30 @@
 | 🏷️ **Vehicle make** | 49 brands, trained in-house, **90.7%** on a CCTV test set |
 | ⚡ **Edge deployment** | Only small in-house models (YOLO n/s class, TensorRT), targeting Jetson Orin Nano 8G with 4 streams |
 
+<details>
+<summary><b>How these numbers were measured</b></summary>
+
+- **Tracking recall**: 8 scenes × 60 s. Reference boxes on 1 frame every 3 s (160 frames, 1,569 vehicles inside the ROI) from a larger YOLO11m at 1920 px plus the in-house model. Every vehicle the tracker missed was cropped and checked by eye (148 cases) to separate real misses from reference errors. Recall = found ÷ (found + confirmed misses). These 8 scenes were also used for tuning, so this is a development figure, not a held-out one.
+- **Calibration error**: ground truth is the national lane-dash standard (4 m line + 6 m gap) on the two cameras that have such dashes near the camera. Error = auto-calibrated length vs 10 m.
+- **Bird's-eye jitter**: mean per-frame jump of each vehicle's map position on one test camera, before vs after smoothing.
+- **License plates**: 80 CCTV test videos, 500 day + 300 night vehicles sampled at random, labeled without seeing the model output. Counted per vehicle: correct if at least one record the platform logged for that vehicle has the right plate.
+- **Vehicle type / color**: the 481 cars among those 800 vehicles, same blind labels. Labels marked "unsure" (mostly night infrared color) are excluded.
+- **Vehicle make**: held-out split of manually reviewed CCTV vehicle crops from our own cameras.
+- **Throughput**: ROI speed-up measured on an RTX 2070; plate pipeline measured on the Jetson Orin Nano 8G.
+
+</details>
+
 ## What I did
 
 - **Problem definition**: agreed the delivery order with my manager (trajectories → rule-based violations → database), the rule tools needed (lines, ROI, time windows, sensitivity), and the constraint that calibration must be fully automatic.
-- **Data**: recorded 60+ public traffic CCTV videos as a held-out test set and built blind-labeled ground truth (plates, vehicle type, color, calibration measurements). None of the test videos were used for tuning.
+- **Data**: recorded 60+ public traffic CCTV videos as a held-out test set and built blind-labeled ground truth (plates, vehicle type, color, calibration measurements). Plate, type and color test videos were never used for tuning.
 - **Algorithms**: multi-model fused detection, stitching of tracks for vehicles stopped at lights, vanishing-point auto-calibration, automatic registration to orthophotos, and road maps generated from OSM.
 - **Evaluation**: every stage has quantitative metrics and self-checks. Each change is re-run and compared, and rolled back if it is worse.
 - **Platform**: a web app where you upload a video, analysis runs in the background, and a results page lets you inspect each vehicle, draw rules, switch to the bird's-eye or 3D map view, and download CSV/JSON.
 
 > These are company projects from my employment. Source code, model weights and data are not public; this page describes only the approach and results. Footage comes from public government traffic cameras, with license plates blurred. The platform UI is in Traditional Chinese.
+>
+> **Status**: internal R&D prototypes, demonstrated inside the company; not yet deployed to customers.
 
 | Project | Scope |
 |---|---|
