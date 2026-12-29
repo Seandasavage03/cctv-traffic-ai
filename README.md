@@ -1,9 +1,9 @@
 <div align="center">
 
-# 交通 AI：路口車輛軌跡與車輛屬性辨識
-### 一支路口監視器影片 → 每台車的軌跡、時速、車型、車牌 → 違規事件
+**English** | [繁體中文](README.zh-TW.md)
 
-**Traffic AI: Vehicle Trajectory Tracing, Auto Camera Calibration, Rule-based Violation Detection & Vehicle Attribute Recognition**
+# Traffic AI: Vehicle Trajectories & Attribute Recognition at Intersections
+### One intersection CCTV video → every vehicle's trajectory, speed, type and plate → violation events
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
@@ -15,168 +15,170 @@
 
 <img src="images/demo_etracer.gif" width="860">
 
-<sub>真實路口監視器：左邊是追蹤結果（3D 車框），右邊是系統自動對位到地圖後畫出的俯視圖。道路圖由 OpenStreetMap 加空拍照片自動產生，沒有人工描圖。</sub>
+<sub>Real intersection CCTV. Left: tracking output with 3D vehicle boxes. Right: bird's-eye view after the system automatically registered the camera to the map. The road map is generated from OpenStreetMap and aerial imagery with no manual drawing.</sub>
 
 </div>
 
 ---
 
-## 亮點
+## Highlights
 
-| 指標 | 成果 |
+| Metric | Result |
 |---|---|
-| 🚗 **追蹤召回率** | **95.6% → 96.8%**（8 個路口場景，7 個 ≥ 95%），軌跡中斷 **−93%** |
-| 📏 **自動校正誤差** | 用車道虛線（10 m 週期）當標準答案：**+0.1% / −2%**，不用人工點標線 |
-| 🗺️ **俯視圖防晃** | 地圖上車子每幀位置跳動 **0.23 m → 0.012 m** |
-| 🔢 **車牌辨識** | 80 支 CCTV、800 台盲標：**95.4%**（白天 94.6%、夜間 96.7%） |
-| 🏷️ **車輛品牌** | 自訓 49 個品牌，CCTV 測試 **90.7%** |
-| ⚡ **邊緣裝置** | 全部自訓小模型（YOLO n/s 級、TensorRT），目標部署 Jetson Orin Nano 8G、4 路 |
+| 🚗 **Tracking recall** | **95.6% → 96.8%** across 8 intersection scenes (7 of 8 ≥ 95%), track breaks **−93%** |
+| 📏 **Auto-calibration error** | **+0.1% / −2%** against lane dashes (10 m period) as ground truth, with no manual point picking |
+| 🗺️ **Bird's-eye jitter** | Per-frame vehicle position jitter on the map **0.23 m → 0.012 m** |
+| 🔢 **License plates** | **95.4%** on 80 CCTV videos, 800 blind-labeled vehicles (day 94.6%, night 96.7%) |
+| 🏷️ **Vehicle make** | 49 brands, trained in-house, **90.7%** on a CCTV test set |
+| ⚡ **Edge deployment** | Only small in-house models (YOLO n/s class, TensorRT), targeting Jetson Orin Nano 8G with 4 streams |
 
-## 我做了什麼
+## What I did
 
-- **定義問題**：跟主管訂交付順序（軌跡 → 規則式違規 → 存資料庫）、規則工具要有哪些（畫線、ROI、時段、靈敏度），以及「校正一定要自動」。
-- **資料**：自己錄 60 多支公開路口監視器影片當測試集，做盲標答案（車牌、車型、車色、校正量測），測試影片不參與調參。
-- **演算法**：多模型融合偵測、停等車軌跡縫合、消失點自動校正、正射影像自動對位、OSM 自動道路圖。
-- **評測**：每一個環節都有量化指標和自我檢查，改一版就跑一次比較，變差就退回。
-- **平台**：做成網頁平台，上傳影片 → 背景分析 → 結果頁可以查每台車、畫規則、切俯視圖和 3D 地圖、下載 CSV／JSON。
+- **Problem definition**: agreed the delivery order with my manager (trajectories → rule-based violations → database), the rule tools needed (lines, ROI, time windows, sensitivity), and the constraint that calibration must be fully automatic.
+- **Data**: recorded 60+ public intersection CCTV videos as a held-out test set and built blind-labeled ground truth (plates, vehicle type, color, calibration measurements). None of the test videos were used for tuning.
+- **Algorithms**: multi-model fused detection, stitching of tracks for vehicles stopped at lights, vanishing-point auto-calibration, automatic registration to orthophotos, and road maps generated from OSM.
+- **Evaluation**: every stage has quantitative metrics and self-checks. Each change is re-run and compared, and rolled back if it is worse.
+- **Platform**: a web app where you upload a video, analysis runs in the background, and a results page lets you inspect each vehicle, draw rules, switch to the bird's-eye or 3D map view, and download CSV/JSON.
 
-> 本頁介紹任職期間的公司專案，程式碼、模型權重與資料不公開，只介紹做法與成果。畫面取自政府公開的路口即時影像，車牌已模糊處理。
+> These are company projects from my employment. Source code, model weights and data are not public; this page describes only the approach and results. Footage comes from public government traffic cameras, with license plates blurred. The platform UI is in Traditional Chinese.
 
-| 專案 | 內容 |
+| Project | Scope |
 |---|---|
-| [1. Vehicle e-tracer](#1-vehicle-e-tracer路口車輛軌跡) | 軌跡追蹤、自動校正、地圖對位、Sky View／3D、規則式違規 |
-| [2. 車輛屬性辨識](#2-車輛屬性辨識車型品牌車色車牌) | 車型 9 類、品牌 49 類、車色 11 色、台灣車牌，加上管理平台 |
+| [1. Vehicle e-tracer](#1-vehicle-e-tracer-intersection-trajectories) | Tracking, auto-calibration, map registration, Sky View / 3D, rule-based violations |
+| [2. Vehicle attribute recognition](#2-vehicle-attribute-recognition-type-make-color-plate) | 9 vehicle types, 49 makes, 11 colors, Taiwan plates, plus a management platform |
 
 ---
 
-## 1. Vehicle e-tracer：路口車輛軌跡
+## 1. Vehicle e-tracer: intersection trajectories
 
-把一支路口監視器影片轉成**每台車在真實路面上的軌跡**（公尺座標、時速、轉向），再用規則判斷違規。
+Turns an intersection CCTV video into **each vehicle's trajectory on the real road surface** (meters, speed, turning movement), then applies rules to detect violations.
 
-### 架構
+### Architecture
 
 ```mermaid
 flowchart LR
-    V[路口影片] --> D[偵測<br/>自訓 YOLO＋COCO 補遠處<br/>遠處切塊放大]
-    D --> T[追蹤<br/>BoT-SORT＋停等車縫合]
-    T --> A[屬性<br/>車型、車色、車牌<br/>多張投票]
-    T --> C1[等級一校正<br/>道路消失點＋車高比例尺]
-    C1 --> M[公尺軌跡<br/>時速、轉向]
-    C1 -.高級流程.-> C2[等級二對位<br/>正射影像＋OSM]
-    C2 -.-> S[Sky View／3D 地圖<br/>自動道路圖]
-    M --> R[規則引擎<br/>畫線、區域、時段、靈敏度]
-    R --> E[違規事件<br/>截圖＋車牌]
+    V[Intersection video] --> D[Detection<br/>in-house YOLO + COCO for far vehicles<br/>tiled zoom on distant area]
+    D --> T[Tracking<br/>BoT-SORT + stop-and-go stitching]
+    T --> A[Attributes<br/>type, color, plate<br/>multi-frame voting]
+    T --> C1[Level-1 calibration<br/>road vanishing point + vehicle-height scale]
+    C1 --> M[Metric trajectories<br/>speed, turning]
+    C1 -.advanced.-> C2[Level-2 registration<br/>orthophoto + OSM]
+    C2 -.-> S[Sky View / 3D map<br/>auto road map]
+    M --> R[Rule engine<br/>lines, zones, time windows, sensitivity]
+    R --> E[Violation events<br/>snapshot + plate]
 ```
 
-### 難點
-- **監視器角度千變萬化**：每支鏡頭的高度、俯角、焦距都不知道，一般做法要人去現場量或手點標線。
-- **遠處車很小**：等紅燈的機車在畫面遠端只有十幾個像素，又常被大車擋住。
-- **停等車容易斷軌**：紅燈時車子被擋住 5–10 秒，追蹤器會給同一台車新編號。
-- **地圖對位沒有標準答案**：要把監視器畫面對到空拍圖上，但只知道鏡頭大概的座標。
+### Challenges
+- **Every camera is different**: height, tilt and focal length are unknown. The usual approach is a site survey or manually clicking lane markings.
+- **Distant vehicles are tiny**: scooters waiting at the far end of the frame are a dozen pixels tall and often hidden behind larger vehicles.
+- **Stopped traffic breaks tracks**: vehicles occluded for 5–10 seconds at a red light get new IDs.
+- **No ground truth for map registration**: the camera frame has to be matched to aerial imagery, but only the camera's rough coordinates are known.
 
-### 偵測與追蹤
-- **兩個模型融合**：自訓機車／騎士模型負責近處，COCO 模型補遠處小車；遠處那一帶切兩塊放大 2 倍再偵測。
-- **停等車縫合**：被擋住 10 秒內、同一位置、外觀相似度 ≥ 0.8，就接回同一條軌跡。
-- **ROI 只追主要路段**：先掃 2 分鐘車流自動找 ROI（給人確認），速度 **6.3 → 10.5 幀／秒**（RTX 2070）。
+### Detection and tracking
+- **Two-model fusion**: an in-house scooter/rider model covers the near field, and a COCO model fills in small distant vehicles. The distant band is split into two tiles and upscaled 2× before detection.
+- **Stop-and-go stitching**: a track occluded for up to 10 s is re-linked if it reappears in the same place with appearance similarity ≥ 0.8.
+- **Track only the main road (ROI)**: a 2-minute traffic scan proposes an ROI for a person to confirm. Throughput rises from **6.3 to 10.5 fps** on an RTX 2070.
 
 <img src="images/roi.jpg" width="860">
 
-<sub>高架橋下的路口：黃框是自動找到的主要路段，右邊是每台車的紀錄（車型、車色、時速、轉向）。</sub>
+<sub>Intersection under an elevated highway. The yellow polygon is the auto-proposed main-road ROI. The right panel lists each vehicle with type, color, speed and turning movement.</sub>
 
-### 自動校正（等級一：不用地圖）
-- **道路消失點**：用近處直線行駛的車流找出道路方向的消失點，推算俯角。
-- **比例尺用車子本身**：機車加騎士、汽車、行人的平均高度當尺，不用假設車道寬。
-- **自我一致性檢查**：近遠、左右的車高比例要一致，否則**寧可不給時速**，也不給錯的時速。
-- **車不夠就合併**：這次影片直行車太少時，併入同一支鏡頭以前分析過的車流再算。5 支原本失敗的鏡頭全部救回。
+### Auto-calibration (level 1: no map needed)
+- **Road vanishing point**: straight-moving near-field traffic gives the vanishing point of the road direction, from which the camera tilt follows.
+- **Vehicles as the scale**: average heights of scooter + rider, cars and pedestrians set the scale, so no lane-width assumption is needed.
+- **Self-consistency check**: vehicle height ratios near/far and left/right must agree. If they don't, the system outputs **no speed rather than a wrong speed**.
+- **Merge when traffic is sparse**: if a clip has too few straight-moving vehicles, trajectories from earlier analyses of the same camera are merged in. All 5 cameras that failed before were recovered this way.
 
 <img src="images/calib_grid.jpg" width="860">
 
-<sub>自動校正後疊上路面公尺格線（每 1 m 一條、每 5 m 加粗），沒有人工點任何東西。</sub>
+<sub>Ground-plane meter grid overlaid after auto-calibration (one line per meter, bold every 5 m), with no manual input.</sub>
 
-### 地圖自動對位（等級二：高級流程）
-- **搜尋**：視角 40–70° × OSM 道路方向 × 鏡頭高度，把畫面的標線投到地面，在國土測繪中心正射影像上逐像素比對。
-- **車流要合理**：軌跡要落在路面上，還要符合交通規則（單行道順向、雙向道靠右）。
-- **抗干擾**：背景用 10 分鐘影片取眾數去掉停等車；遮掉正射影像的浮水印；高架橋下自動標可信度低。
-- **知道自己什麼時候不確定**：第一名沒有明顯贏過第二名就標「可信度低」請人確認，而且附投回畫面的檢查圖。
+### Automatic map registration (level 2: advanced)
+- **Search**: field of view 40–70° × OSM road bearing × camera height. Lane markings from the frame are projected to the ground and matched pixel by pixel against the national orthophoto (NLSC).
+- **Traffic must make sense**: trajectories must lie on the road and follow traffic rules (correct direction on one-way roads, keep right on two-way roads).
+- **Robustness**: the background is the mode over 10 minutes of video, which removes queued vehicles. The orthophoto watermark is masked, and cameras under elevated roads are automatically flagged low-confidence.
+- **Knows when it is unsure**: if the top candidate doesn't clearly beat the runner-up, the result is marked "low confidence" for a human to pick, with a check image projected back onto the camera view.
 
 <p>
 <img src="images/geo_ortho.jpg" height="300">
 <img src="images/geo_check.jpg" height="300">
 </p>
 
-<sub>左：自動找到的鏡頭位置與視野（青線），綠點是車流、洋紅是畫面標線投到地面。右：空拍的標線投回鏡頭畫面，對的話會壓在斑馬線、停止線上。</sub>
+<sub>Left: estimated camera position and field of view (cyan) on the orthophoto. Green dots are traffic; magenta lines are frame markings projected to the ground. Right: orthophoto markings projected back into the camera view. When registration is correct they land on the crosswalks and stop lines.</sub>
 
-### Sky View 與 3D 地圖
-- **自動道路圖**：OSM 道路中心線加寬度，再用空拍照片修正（整體平移、每 5 m 量一次柏油寬度），自動畫出街廓、分隔島、斑馬線、停止線、車道線。
-- **防晃**：軌跡高斯平滑（σ 0.4 秒）、方向用前後 1 秒位移、停等時沿用方向；車身往離鏡頭較遠那側延伸半台（接地點是車子最靠近鏡頭那端）。
+### Sky View and 3D map
+- **Automatic road map**: OSM centerlines and widths, refined against aerial imagery (global shift, plus asphalt width measured every 5 m), produce curbs, medians, crosswalks, stop lines and lane lines.
+- **Jitter removal**: Gaussian trajectory smoothing (σ 0.4 s), heading from displacement over ±1 s, and heading held while the vehicle is stopped. The box extends half a vehicle away from the camera, because the ground contact point is the end nearest the camera.
 
 <p>
 <img src="images/skyview.jpg" width="49%">
 <img src="images/twin3d.jpg" width="49%">
 </p>
 
-<sub>左：結果頁切到 Sky View，可縮放、拖曳。右：3D 地圖頁，影片裡畫 3D 車框，右邊地圖同步。</sub>
+<sub>Left: results page in Sky View (zoom and pan). Right: 3D map page, with 3D boxes in the video synchronized with the map.</sub>
 
-### 規則式違規
-- **工具**：進出線、禁止跨越線、停止線、違停區、單向區、車道（禁行車種）、燈號框（可自動找紅綠燈）。
-- **每條規則可以各自設**生效時段與靈敏度（低＝少誤報、高＝少漏報）。
-- **違規當下**自動截圖並附上車牌，事件輸出成 JSON。
+### Rule-based violations
+- **Tools**: entry/exit lines, no-crossing lines, stop lines, no-parking zones, one-way zones, lanes with banned vehicle classes, and a traffic-light box (lights can be found automatically).
+- **Each rule has its own** active hours and sensitivity (low = fewer false alarms, high = fewer misses).
+- **When a violation happens**, a snapshot is captured with the plate and the event is written to JSON.
 
 <img src="images/rules.jpg" width="860">
 
-### 成果與限制
-| 項目 | 數字 |
-|---|---|
-| 追蹤 | 8 場景召回 96.8%，中斷 −93% |
-| 等級一自動校正 | 12 段影片 10 段成功，2 段被自我檢查擋下（寧可不給）；同一鏡頭四段影片算出高度 5.4–5.7 m，人工量測 5.84 m |
-| 等級二地圖對位 | 調參用的 26 個場景：標「可信度高」9 個，8 個看檢查圖是對的。沒參與調參的 42 支新鏡頭：標高 10 支，對 5、大致合理 3、錯 2；其餘系統自己標低、請人選 |
+<sub>Rule editor: stop line, entry/exit lines, no-parking zone, traffic-light box, sensitivity and active hours.</sub>
 
-- 地圖對位「座標本身錯了」的情況還抓不出來，可信度高的結果仍建議看一眼檢查圖。
-- 4:3 畫面的地圖對位還不支援；廣角變形沒有處理。
+### Results and limitations
+| Item | Result |
+|---|---|
+| Tracking | 96.8% recall across 8 scenes, track breaks −93% |
+| Level-1 auto-calibration | 10 of 12 clips calibrated; the self-check rejected 2 (no output rather than a wrong one). Four clips from one camera gave heights of 5.4–5.7 m vs 5.84 m measured by hand |
+| Level-2 map registration | On the 26 tuning scenes, 9 were marked high-confidence and 8 of those look correct in the check image. On 42 new cameras not used for tuning, 10 were marked high-confidence: 5 correct, 3 roughly right, 2 wrong. The rest were marked low-confidence for a human to choose |
+
+- The system can't yet detect when the camera's listed coordinates are themselves wrong, so high-confidence results should still get a glance at the check image.
+- 4:3 video isn't supported for map registration yet, and lens distortion isn't modeled.
 
 ---
 
-## 2. 車輛屬性辨識：車型、品牌、車色、車牌
+## 2. Vehicle attribute recognition: type, make, color, plate
 
 <img src="images/demo_car.gif" width="860">
 
-<sub>左：辨識歷史紀錄；右上：即時辨識（車型｜車色｜品牌）；右下：正在辨識的車。</sub>
+<sub>Left: recognition history. Top right: live recognition (type | color | make). Bottom right: vehicles currently being recognized.</sub>
 
-### 難點
-- **公開模型不適合台灣監視器**：試過零樣本的 OpenCLIP 和國外車款模型，在台灣 CCTV 上幾乎都判不出來。
-- **機車多、車型分不清**：轎車、休旅車、MPV 在俯角畫面很像；夜間紅外線是黑白畫面，顏色會失真。
-- **要上邊緣裝置**：最後要跑在 Jetson Orin Nano 8G，同時 4 路，大模型放不下。
+### Challenges
+- **Off-the-shelf models don't fit Taiwanese CCTV**: zero-shot OpenCLIP and foreign car-model classifiers recognized almost nothing.
+- **Many scooters, and types are easy to confuse**: sedans, SUVs and MPVs look alike from above, and night-time infrared footage is grayscale, which distorts color.
+- **Must run on the edge**: the target is a Jetson Orin Nano 8G running 4 streams at once, where large models don't fit.
 
-### 做法
-- **全部自訓小模型**：偵測（YOLO）＋車型 9 類＋品牌 49 類＋車色 11 色，取代 OpenCLIP；車色另有 3 MB 的邊緣版。
-- **類別跟需求方一起定**：從 20 類一路合併到 9 類（跑車併轎車、MPV 併休旅車、聯結車併大貨車），每次合併都有理由和搬移清單。
-- **資料**：裁切實際監視器畫面，用 OpenCLIP 先分、再人工逐張審；網路圖片做「CCTV 化」（縮小、模糊、壓縮），夜間不足就模擬夜間畫質。
-- **車牌**：裁車框再找車牌（車牌在裁切圖裡比較大）、同一台車多次讀值投票，**只接受符合監理站號牌格式的讀值**（例：3-4 碼不用 I、O、4）。
-- **台灣車牌 OCR 微調**：同一批截圖 OCR 準確率 **87.9% → 93–94%**（離線驗證 90.1% → 97.7%）。
+### Approach
+- **Only small in-house models**: detector (YOLO), 9 vehicle types, 49 makes and 11 colors, replacing OpenCLIP. There is also a 3 MB edge version of the color model.
+- **Classes set with the stakeholders**: classes were merged from 20 down to 9 (sports cars into sedans, MPVs into SUVs, tractor-trailers into trucks). Each merge has a stated reason and a file-move log.
+- **Data**: crops from real CCTV were pre-sorted with OpenCLIP, then reviewed one by one by a person. Web images were made to look like CCTV (downscaled, blurred, compressed), and night footage was simulated where real night data was short.
+- **Plates**: each vehicle crop is searched for its plate, since the plate is larger in the crop. Reads are voted over multiple frames, and **only reads matching the official Taiwan plate formats are accepted** (e.g. 3-4 plates never use I, O or 4).
+- **Taiwan plate OCR fine-tuning**: accuracy on the same snapshots rose from **87.9% to 93–94%** (offline validation 90.1% → 97.7%).
 
-### 管理平台
-- **即時監看**：1／4／16 路，每路可設 ROI、辨識參數。
-- **紀錄搜尋**：車牌模糊搜尋（打部分號碼、讀錯一兩字也找得到）、車型／車色／品牌／時間／ROI 篩選、**以圖搜尋**（上傳照片找相似的車）、匯出 CSV。
+### Management platform
+- **Live monitoring**: 1/4/16-stream layouts, with ROI and recognition settings per stream.
+- **Record search**: fuzzy plate search (partial numbers, tolerant of one or two misread characters); filters by type, color, make, time and ROI; **search by image** (upload a photo to find similar vehicles); CSV export.
 
 <p>
 <img src="images/platform_live.jpg" width="49%">
 <img src="images/platform_search.jpg" width="49%">
 </p>
 
-<sub>畫面中的車牌號碼已用 * 遮蔽。</sub>
+<sub>Left: 4-stream live view with the latest records. Right: record search. Plate numbers on screen are masked with *.</sub>
 
-### 成果
-| 項目 | 測試方式 | 結果 |
+### Results
+| Item | Test | Result |
 |---|---|---|
-| 車牌 | 80 支 CCTV，白天 500 台＋夜間 300 台純隨機盲標 | **95.4%**（白天 94.6%、夜間 96.7%） |
-| 車型（9 類） | 同批 481 台汽車盲標 | 白天 86.2%、夜間 76.2% |
-| 車色（11 色） | 同上 | 白天 74.8%、夜間 84.7%（主要錯在銀↔灰） |
-| 品牌（49 類） | CCTV 測試集 | 90.7% |
-| 速度 | Jetson Orin Nano 8G | 4 路同時，車牌流程每路約每秒 14.5 次偵測 |
+| License plate | 80 CCTV videos, 500 day + 300 night vehicles, random blind labels | **95.4%** (day 94.6%, night 96.7%) |
+| Vehicle type (9) | 481 cars from the same set, blind-labeled | Day 86.2%, night 76.2% |
+| Color (11) | Same as above | Day 74.8%, night 84.7% (mostly silver ↔ gray) |
+| Make (49) | CCTV test set | 90.7% |
+| Speed | Jetson Orin Nano 8G | 4 streams at once; plate pipeline about 14.5 detections/s per stream |
 
 ---
 
-## 資料來源與授權
-- 影像：新北市、桃園市、台中市政府公開的路口即時影像，車牌已模糊處理。
-- 正射影像：© 內政部國土測繪中心（NLSC），政府資料開放授權。
-- 道路資料：© OpenStreetMap contributors（ODbL）。
+## Data sources and licenses
+- Video: public intersection cameras of New Taipei, Taoyuan and Taichung city governments, with plates blurred.
+- Orthophotos: © National Land Surveying and Mapping Center (NLSC), Taiwan, Open Government Data License.
+- Road data: © OpenStreetMap contributors (ODbL).
